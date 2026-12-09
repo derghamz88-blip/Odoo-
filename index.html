@@ -115,7 +115,7 @@ details[open] summary{margin-bottom:8px}.el input{width:100%}.el td{border:0;pad
 
 <div id="ov" class="ov" onclick="if(event.target.id=='ov')closeM()"><div class="card"><b id="mt"></b><div class="mut" id="ms"></div>
 <div class="bar" style="margin-top:8px"><input id="mq" style="flex:1" placeholder="Search in Odoo…" onkeydown="if(event.key=='Enter')srch()"><button class="pri" onclick="srch()">Search</button></div>
-<div id="res"></div><div style="margin-top:10px;text-align:right"><button onclick="closeM()">Close</button></div></div></div>
+<div id="res"></div><div id="mnew" class="mut" style="display:none;margin-top:10px">Not in Odoo yet? <button class="sm" onclick="newCust(M)">➕ Add as a new customer</button></div><div style="margin-top:10px;text-align:right"><button onclick="closeM()">Close</button></div></div></div>
 
 <div id="ro" class="ov" onclick="if(event.target.id=='ro')this.style.display='none'"><div class="card"><b>Day report</b><pre id="rt"></pre>
 <div class="bar" style="justify-content:flex-end"><button onclick="$('ro').style.display='none'">Close</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText($('rt').textContent)">Copy</button><button class="pri" onclick="sendRep()">Send to WhatsApp</button></div></div></div>
@@ -150,7 +150,7 @@ function render(s){S=s;showErr(s.odoo_error?('Odoo: '+s.odoo_error):'');
   const n0=pend.length;
   (s.drv_miss||[]).forEach(m=>{const k=m.kind+'|'+m.raw;if(!seen[k]){seen[k]=1;pend.push({...m,drv:1,where:'drivers message '+m.date+' · '+m.driver})}});
   const card=(m,i)=>'<div class="card"><div class="top"><span class="tag">'+(m.drv?'🚚 driver list':m.kind)+'</span><b>'+esc(m.raw)+'</b><span class="mut">'+esc(m.where)+'</span></div><div class="bar" style="margin-top:6px">'+
-    (m.suggest?'<button class="pri sm" onclick="saveMap('+i+')">It is “'+esc(m.suggest.name)+'”</button>':'')+'<button class="sm" onclick="openM(_pend['+i+'])">Match in Odoo</button>'+(!m.drv&&m.ids&&m.ids.length?'<button class="sm" onclick="openOnce('+i+')">'+(m.ids.length>1?'Only these '+m.ids.length+' orders…':'Only this order…')+'</button>':'')+'<button class="sm del" onclick="notName('+i+')">✗ Not a '+m.kind+'</button></div></div>';
+    (m.suggest?'<button class="pri sm" onclick="saveMap('+i+')">It is “'+esc(m.suggest.name)+'”</button>':'')+'<button class="sm" onclick="openM(_pend['+i+'])">Match in Odoo</button>'+(canNew(m)?'<button class="sm" onclick="newCust(_pend['+i+'])">➕ New customer</button>':'')+(!m.drv&&m.ids&&m.ids.length?'<button class="sm" onclick="openOnce('+i+')">'+(m.ids.length>1?'Only these '+m.ids.length+' orders…':'Only this order…')+'</button>':'')+'<button class="sm del" onclick="notName('+i+')">✗ Not a '+m.kind+'</button></div></div>';
   $('pc').textContent=n0?'('+n0+')':'';
   $('pend').innerHTML=pend.slice(0,n0).map(card).join('')||'<div class="mut">None.</div>';
   const nd=pend.length-n0;$('dpc').textContent=nd?'('+nd+')':'';
@@ -269,8 +269,18 @@ async function saveMap(i){const m=window._pend[i];render(await api('/api/map',{k
 
 /* ---------- match window (orders, names, inventory) ---------- */
 function openOnce(i){openM({..._pend[i],only:_pend[i].ids});$('ms').textContent='Pick the '+_pend[i].kind+' for '+(_pend[i].ids.length>1?'these orders':'this order')+' only. It is NOT remembered: the next order with this name asks again.'}
-function openM(m){M=m;$('mt').textContent=m.raw;$('ms').textContent='Pick the '+(m.kind=='customer'?'customer':'product')+' in Odoo. It is remembered.';
+function openM(m){M=m;$('mt').textContent=m.raw;$('mnew').style.display=canNew(m)?'':'none';$('ms').textContent='Pick the '+(m.kind=='customer'?'customer':'product')+' in Odoo. It is remembered.';
   $('mq').value=String(m.raw).split(' ').slice(0,2).join(' ');$('res').innerHTML='';$('ov').style.display='flex';srch()}
+const canNew=m=>m&&m.kind=='customer'&&!m.drv&&!String(m.raw||'').startsWith('(no customer name)');
+async function newCust(m){
+  const n=prompt('NEW CUSTOMER in Odoo for “'+m.raw+'”\n\nName to put in Odoo (you fix the exact company name and the TRN in Odoo later):',m.raw);
+  if(n===null||!n.trim())return;
+  if(!confirm('Add “'+n.trim()+'” to Odoo as a new customer?\n\nIt gets the tag NEW CUSTOMER and a note, and every order written “'+m.raw+'” goes to it from now on.'))return;
+  const j=await api('/api/newcust',{raw:m.raw,name:n.trim()});
+  if($('ov').style.display=='flex')closeM();
+  alert('Added to Odoo: '+n.trim()+'\nTag NEW CUSTOMER. Later in Odoo: Contacts → filter by the tag → put the exact name and the TRN.');
+  if(curTab()=='names')return loadNames();
+  render(j)}
 function closeM(){$('ov').style.display='none'}
 async function srch(){const j=await api('/api/search?kind='+M.kind+'&q='+encodeURIComponent($('mq').value));window._res=j.results;
   $('res').innerHTML=j.results.map((r,k)=>'<button onclick="pick('+k+')">'+esc(r.name)+'</button>').join('')||'<div class="mut" style="margin-top:8px">Nothing found.</div>'}
