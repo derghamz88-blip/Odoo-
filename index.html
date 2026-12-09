@@ -342,6 +342,10 @@ async function invApply(){if(!$('invd').value){showErr('Pick the inventory date.
   $('invf').value='';loadInv()}
 
 window.cloudOnState=()=>{if(S===null||(curTab()=='orders'&&$('ov').style.display!='flex'&&$('eo').style.display!='flex'&&$('ro').style.display!='flex'&&!$('pt').value&&document.activeElement!=$('q')))load()};
+// Open a tab straight from the link: index.html#inventory (or ?tab=inventory), e.g. from the inventory app
+function openTabFromUrl(){const t=(location.hash||'').slice(1)||new URLSearchParams(location.search).get('tab')||'';
+  if(['inventory','history','names','add','orders'].includes(t)&&document.querySelector('nav button[data-t="'+t+'"]'))tab(t)}
+window.addEventListener('hashchange',openTabFromUrl);openTabFromUrl();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
