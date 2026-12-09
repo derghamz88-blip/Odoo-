@@ -104,6 +104,8 @@ details[open] summary{margin-bottom:8px}.el input{width:100%}.el td{border:0;pad
 
 <section id="t-inventory" class="tab">
 <h2>Inventory count → Odoo</h2>
+<div class="card" id="invsrc"><span class="mut">📥 From the inventory app: loading…</span></div>
+<div class="mut" style="margin:6px 2px">or choose the Excel file:</div>
 <div class="card"><div class="bar"><input type="file" id="invf" accept=".xlsx,.xlsm"><select id="invl"></select></div>
 <div class="bar" style="margin-top:8px"><span class="mut">Inventory date:</span><input type="date" id="invd"><button class="pri" onclick="invPreview(true)">Preview</button></div></div>
 <div id="invr"></div>
@@ -322,10 +324,11 @@ async function ign(raw,on){if(!String(raw).trim())return;NAMES=await api('/api/i
 async function loadInv(){let j;try{j=await api('/api/locations')}catch(e){return}
   if(!$('invl').options.length)$('invl').innerHTML=j.locations.map(l=>'<option value="'+l.id+'"'+(l.id==j.default?' selected':'')+'>'+esc(l.complete_name)+'</option>').join('');
   $('invh').innerHTML=j.history.map(h=>'<div class="'+(h.all_ok?'ok':'warn')+'"><span class="mut">'+esc(h.time)+'</span> count of '+esc(h.date)+' — '+h.rows+' products — '+esc(h.file)+(h.all_ok?'':' (check: some did not match)')+'</div>').join('')||'<span class="mut">Nothing yet.</span>'}
+// window.INV_SRC = {buf,name}: a count taken from the inventory app (📥 Use this count), used when no file is chosen
 async function invPreview(fresh){
-  const f=$('invf').files[0];let j;
-  if(fresh){if(!f){showErr('Choose the inventory Excel file first.');return}
-    j=await api('/api/inventory/preview',await f.arrayBuffer(),{h:{'X-Filename':encodeURIComponent(f.name),'X-Location':$('invl').value}})}
+  const f=$('invf').files[0],src=!f&&window.INV_SRC;let j;
+  if(fresh){if(!f&&!src){showErr('Choose the inventory Excel file first, or use the count from the inventory app.');return}
+    j=await api('/api/inventory/preview',f?await f.arrayBuffer():src.buf.slice(0),{h:{'X-Filename':encodeURIComponent(f?f.name:src.name),'X-Location':$('invl').value}})}
   else j=await api('/api/inventory/preview','',{h:{'X-Token':INV.token,'X-Location':$('invl').value}});
   INV=j;showErr('');if(j.date&&(fresh||!$('invd').value))$('invd').value=String(j.date).slice(0,10);
   const un=j.rows.filter(r=>!r.odoo).length;
@@ -339,7 +342,7 @@ async function invApply(){if(!$('invd').value){showErr('Pick the inventory date.
   const bad=j.result.filter(r=>!r.ok).length;
   $('invr').innerHTML='<h2>Done — '+j.result.length+' products'+(bad?', '+bad+' to check':'')+'</h2><div class="card">'+(j.note?'<div class="w">'+esc(j.note)+'</div>':'')+'<table><tr><th>Product</th><th class="q">Counted</th><th class="q">Odoo now</th><th></th></tr>'+
     j.result.map(r=>'<tr><td>'+esc(r.odoo)+'</td><td class="q">'+r.counted+'</td><td class="q">'+r.now+'</td><td class="'+(r.ok?'g':'b')+'">'+(r.ok?'✓':'check')+'</td></tr>').join('')+'</table></div>';
-  $('invf').value='';loadInv()}
+  $('invf').value='';window.INV_SRC=null;loadInv()}
 
 window.cloudOnState=()=>{if(S===null||(curTab()=='orders'&&$('ov').style.display!='flex'&&$('eo').style.display!='flex'&&$('ro').style.display!='flex'&&!$('pt').value&&document.activeElement!=$('q')))load()};
 // Open a tab straight from the link: index.html#inventory (or ?tab=inventory), e.g. from the inventory app
@@ -425,4 +428,42 @@ async function login(){
 }
 el('lb').onclick=login;el('lp').onkeydown=e=>{if(e.key=='Enter')login()};
 
-</script></body></html>
+</script><script type="module">
+/* 📥 Count sent from the inventory app (IAT-Inventory-): it saves the count Excel in its own Firebase
+   project at published/odoo_count. This signs in to that project once (same login as the inventory app). */
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const invApp=initializeApp({apiKey:"AIzaSyDGX7RpEnmflXboLVUkaYjxhllMzvj0cBQ",authDomain:"iat-inventory-cbbd5.firebaseapp.com",projectId:"iat-inventory-cbbd5",
+  storageBucket:"iat-inventory-cbbd5.firebasestorage.app",messagingSenderId:"138687412839",appId:"1:138687412839:web:ffe1a58ba3a3e1d52df2c2"},'inventory');
+const iauth=getAuth(invApp),idb=getFirestore(invApp),box=()=>document.getElementById('invsrc');
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LAST=null,off=null;
+function draw(u){
+  const b=box();if(!b)return;
+  if(!u){b.innerHTML='<b>📥 From the inventory app</b><div class="mut">Sign in once with your inventory app login.</div>'+
+    '<div class="bar" style="margin-top:8px"><input id="iie" type="email" placeholder="Email" style="flex:1"><input id="iip" type="password" placeholder="Password" style="flex:1"><button class="pri" id="iib">Connect</button></div><div id="iier" class="w"></div>';
+    document.getElementById('iib').onclick=async()=>{document.getElementById('iier').textContent='';
+      try{await signInWithEmailAndPassword(iauth,document.getElementById('iie').value.trim(),document.getElementById('iip').value)}
+      catch(x){document.getElementById('iier').textContent=/network/.test(x.code)?'No internet.':'Wrong email or password.'}};
+    return}
+  const c=LAST;
+  b.innerHTML='<div class="bar"><b>📥 From the inventory app</b><span class="mut" style="margin-left:auto">'+e(u.email)+' · <a href="#" id="iiout">sign out</a></span></div>'+
+    (c?'<div style="margin:6px 0">Count of <b>'+e(c.date)+'</b>'+(c.notes?' · '+e(c.notes):'')+' — '+(c.products||0)+' products'+(c.totalKg?' · '+c.totalKg+' kg':'')+
+      '<div class="mut">sent '+new Date(c.sentAt||0).toLocaleString()+(c.sentBy?' by '+e(c.sentBy):'')+'</div></div>'+
+      '<button class="pri" id="iiuse">Use this count</button>'
+     :'<div class="mut" style="margin-top:6px">Nothing sent yet. In the inventory app open the count and tap ⬆️ Odoo.</div>');
+  document.getElementById('iiout').onclick=ev=>{ev.preventDefault();signOut(iauth)};
+  const ub=document.getElementById('iiuse');if(ub)ub.onclick=()=>{
+    const bin=atob(c.xlsx),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    window.INV_SRC={buf:a.buffer,name:c.file||('Inventory-'+c.date+'.xlsx')};
+    const fi=document.getElementById('invf');if(fi)fi.value='';
+    window.invPreview(true)};
+}
+onAuthStateChanged(iauth,u=>{
+  if(off){off();off=null}LAST=null;draw(u);if(!u)return;
+  off=onSnapshot(doc(idb,'published','odoo_count'),s=>{LAST=s.exists()?s.data():null;draw(u)},
+    x=>{const b=box();if(b)b.innerHTML='<b>📥 From the inventory app</b><div class="w">'+(x.code=='permission-denied'?'This login cannot read the inventory app.':'Firebase: '+e(x.message))+'</div>'});
+});
+</script>
+</body></html>
