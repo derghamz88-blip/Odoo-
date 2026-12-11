@@ -288,9 +288,12 @@ async function srch(){const j=await api('/api/search?kind='+M.kind+'&q='+encodeU
   const nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,''),raw=nz(M.raw);
   j.results.forEach(r=>r.same=!!r.ref&&nz(r.ref)==raw);j.results.sort((x,y)=>y.same-x.same);window._res=j.results;
   $('res').innerHTML=j.results.map((r,k)=>'<button onclick="pick('+k+')"'+(r.same?' style="border-color:var(--ok)"':'')+'><b>'+esc(r.name)+'</b>'+(r.ref?'<small>Ref: '+esc(r.ref)+(r.same?' <span style="color:var(--ok)">✓ same as the order</span>':'')+'</small>':'')+(r.sub?'<small>'+esc(r.sub)+'</small>':'')+'</button>').join('')||'<div class="mut" style="margin-top:8px">Nothing found.</div>'}
-async function pick(k){const r=window._res[k];
-  if(M.only){const j=await api('/api/setcust',{ids:M.only,kind:M.kind,raw:M.raw,id:r.id,name:r.name});closeM();return render(j)}
-  const j=await api('/api/map',{kind:M.kind,raw:M.raw,id:r.id,name:r.name});closeM();
+async function pick(k){const r=window._res[k];let ref='';
+  if(M.kind=='customer'&&!r.ref&&!String(M.raw||'').startsWith('(no customer name)')){
+    const v=prompt('“'+r.name+'” has no Reference (short name) in Odoo.\n\nSave this as its Reference? (the name IAT Orders uses — fix it if needed)\nCancel = match without a Reference.',M.raw);
+    ref=v?v.trim():''}
+  if(M.only){const j=await api('/api/setcust',{ids:M.only,kind:M.kind,raw:M.raw,id:r.id,name:r.name,ref});closeM();return render(j)}
+  const j=await api('/api/map',{kind:M.kind,raw:M.raw,id:r.id,name:r.name,ref});closeM();
   if(M.kind=='inventory')return invPreview(false);
   if(curTab()=='names')return loadNames();
   render(j)}
