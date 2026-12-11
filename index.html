@@ -30,7 +30,7 @@ select,input,textarea{font:inherit;font-size:.9rem;padding:7px;border:1px solid 
 textarea{width:100%;min-height:110px}
 .log div{font-size:.8rem;padding:2px 0;border-top:1px dashed var(--line)}.log .ok{color:var(--ok)}.log .bad{color:var(--bad)}.log .warn{color:var(--warn)}
 .ov{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:9;overflow:auto}
-.ov .card{width:100%;max-width:520px}#res button{display:block;width:100%;text-align:left;margin-top:6px}
+.ov .card{width:100%;max-width:520px}#res button{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}#res button b{display:block;font-size:.95rem}#res button small{display:block;color:var(--mut);font-size:.75rem}
 #err{background:var(--bad);color:#fff;padding:8px 14px;display:none;font-size:.85rem}
 pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px;font:inherit;font-size:.82rem;margin:6px 0}
 details{margin-bottom:8px}summary{cursor:pointer;font-weight:600;padding:10px 13px;background:var(--card);border:1px solid var(--line);border-radius:10px}
@@ -285,7 +285,7 @@ async function newCust(m){
   render(j)}
 function closeM(){$('ov').style.display='none'}
 async function srch(){const j=await api('/api/search?kind='+M.kind+'&q='+encodeURIComponent($('mq').value));window._res=j.results;
-  $('res').innerHTML=j.results.map((r,k)=>'<button onclick="pick('+k+')">'+esc(r.name)+'</button>').join('')||'<div class="mut" style="margin-top:8px">Nothing found.</div>'}
+  $('res').innerHTML=j.results.map((r,k)=>'<button onclick="pick('+k+')">'+(r.ref?'<b>'+esc(r.ref)+'</b><small>'+esc(r.name)+'</small>':esc(r.name))+(r.sub?'<small>'+esc(r.sub)+'</small>':'')+'</button>').join('')||'<div class="mut" style="margin-top:8px">Nothing found.</div>'}
 async function pick(k){const r=window._res[k];
   if(M.only){const j=await api('/api/setcust',{ids:M.only,kind:M.kind,raw:M.raw,id:r.id,name:r.name});closeM();return render(j)}
   const j=await api('/api/map',{kind:M.kind,raw:M.raw,id:r.id,name:r.name});closeM();
