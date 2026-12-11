@@ -275,10 +275,12 @@ const canNew=m=>m&&m.kind=='customer'&&!m.drv&&!String(m.raw||'').startsWith('(n
 async function newCust(m){
   const n=prompt('NEW CUSTOMER in Odoo for “'+m.raw+'”\n\nName to put in Odoo (you fix the exact company name and the TRN in Odoo later):',m.raw);
   if(n===null||!n.trim())return;
-  if(!confirm('Add “'+n.trim()+'” to Odoo as a new customer?\n\nIt gets the tag NEW CUSTOMER and a note, and every order written “'+m.raw+'” goes to it from now on.'))return;
-  const j=await api('/api/newcust',{raw:m.raw,name:n.trim()});
+  const r=prompt('Short name (Reference) - the ONE name used in IAT Orders, Quick Order and here. Chains: code + branch (UN Barsha Mall, MLS Marina…):',n.trim());
+  if(r===null||!r.trim())return;
+  if(!confirm('Add “'+n.trim()+'” to Odoo as a new customer?\nReference: '+r.trim()+'\n\nIt gets the tag NEW CUSTOMER and a note, and every order written “'+m.raw+'” goes to it from now on.'))return;
+  const j=await api('/api/newcust',{raw:m.raw,name:n.trim(),ref:r.trim()});
   if($('ov').style.display=='flex')closeM();
-  alert('Added to Odoo: '+n.trim()+'\nTag NEW CUSTOMER. Later in Odoo: Contacts → filter by the tag → put the exact name and the TRN.');
+  alert('Added to Odoo: '+n.trim()+' (Reference: '+r.trim()+')\nTag NEW CUSTOMER. Later in Odoo: Contacts → filter by the tag → put the exact name and the TRN.');
   if(curTab()=='names')return loadNames();
   render(j)}
 function closeM(){$('ov').style.display='none'}
