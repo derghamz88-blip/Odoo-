@@ -5,10 +5,7 @@
 Single `index.html`, GitHub Pages: derghamz88-blip.github.io/Odoo-/ (`#inventory` opens the Inventory tab). Live on merge. It is the phone twin of `wa_app/web/index.html` in iat-laptop: same JS, keep both in step (change one -> change the other in iat-laptop).
 
 ## How it works
-- It does NOT talk to Odoo directly. Commands go through Firebase (project `iat-wa-orders`) to the laptop: `wa_cloud.py` forwards only paths in its `ALLOWED` list to `wa_app_server.py` (port 8766). A new `/api/...` path must be added in iat-laptop `wa_cloud.py` too. Paths in use: state, live, search, map/unmap, edit, remake, paste, newcust, setcust, notname, ignore, msg, report, history, date, clear, settings, names, locations, drivers_list, driver, driver_rename, trucks, truck_load, truck_cancel, truck_locs, inventory, inventory/preview, inventory/apply.
-- A second Firebase app `inventory` signs in to project `iat-inventory-cbbd5` and reads `published/odoo_count` (count xlsx base64 from the IAT-Inventory- app) and feeds it to `/api/inventory/preview` then `/apply`; server warns when unit differs from Odoo UoM.
-- Features: quotations list/edit, Match (official name as main label + Ref under it; offers to save order name as Ref), New customer, drivers (Excel DAta O4:O14 via server), Truck Sales, date tool, Inventory upload.
-- No keys or passwords in the page except the public Firebase web config; never add Odoo credentials.
+It does NOT talk to Odoo directly: commands go through a cloud relay to the laptop app (`wa_cloud.py` forwards only paths in its `ALLOWED` list; a new `/api/...` path must be added in iat-laptop too). Features: quotations list/edit, Match, New customer, drivers, Truck Sales, date tool, Inventory upload. No keys or passwords in the page except the public web config; never add Odoo credentials. Details and the path list: private repo iat-hub, `docs/apps/wa-app.md`.
 
 ## Rules (قواعد ثابتة)
 - Before any change read `IAT_APPS_MAP.md` (OneDrive `IAT_backup\`) and open the latest real file; never rely on an old chat or memory. After a change, update its change log (سجل التعديلات) and tell Dergham where the new file goes.
@@ -31,3 +28,4 @@ Any PR that changes how this app works, a rule, a file location or a definition 
 ## Recent changes
 - 2026-12-20: Cleaned the text (stray escape marks, spacing); added "Keep this file current" and this log.
 - 2026-12-20: Added the "Read first" pointer to the private iat-hub repo (map of all apps).
+- 2026-12-20: Internal details (paths, backend names, PIN scheme) moved to the private iat-hub; this file keeps only generic text.
