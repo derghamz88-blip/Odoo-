@@ -226,8 +226,8 @@ async function trLoad(id){if(confirm('Checked? Press Load to Truck in Odoo for t
 async function trCancel(id,on){if(on&&!confirm('Cancel this truck load? A Draft Truck Sale is removed from Odoo.'))return;render(await api('/api/truck_cancel',{id,on}))}
 async function loadDrivers(){try{drawDrivers(await api('/api/drivers_list'))}catch(e){if(e)showErr(e.message||e)}}
 let DRV=null;
-function drawDrivers(v){DRV=v;$('drvset').innerHTML=v.rows.map(r=>'<div class="bar" style="margin-bottom:4px"><span class="tag">O'+r.row+'</span><b style="min-width:110px">'+esc(r.name||'—')+'</b>'+(r.real?(r.odoo?'<span class="mut">✓ Odoo</span>':'<span class="w">⚠ no login in Odoo</span>'):'<span class="mut">free</span>')+(r.saving?'<span class="mut">saving in Excel…</span>':'')+
-  (r.real&&!r.odoo&&v.pub?'<button class="sm pri" onclick="drvForm('+r.row+',1)">Make login</button>':'')+
+function drawDrivers(v){DRV=v;$('drvset').innerHTML=v.rows.map(r=>'<div class="bar" style="margin-bottom:4px"><span class="tag">O'+r.row+'</span><b style="min-width:110px">'+esc(r.name||'—')+'</b>'+(r.real?(r.odoo?'<span class="mut">✓ Odoo</span>':'<span class="w">'+(r.login?'✓ login · ⚠ not in Odoo\'s Driver list yet':r.login===''?'⚠ no login in Odoo':'⚠ not in Odoo\'s Driver list')+'</span>'):'<span class="mut">free</span>')+(r.saving?'<span class="mut">saving in Excel…</span>':'')+
+  (r.real&&!r.odoo&&!r.login&&v.pub?'<button class="sm pri" onclick="drvForm('+r.row+',1)">Make login</button>':'')+
   '<button class="sm" onclick="'+(r.real?'renDrv(\''+esc(r.name)+'\')':'drvForm('+r.row+')')+'">'+(r.real?'Rename':'+ Add here')+'</button></div><div id="df'+r.row+'"></div>').join('')+(v.extra_odoo.length?'<div class="mut">In Odoo only: '+esc(v.extra_odoo.join(', '))+'</div>':'')}
 async function renDrv(old){const n=prompt('New name for '+old+':');if(!n)return;
   try{const j=await api('/api/driver_rename',{old,new:n});alert(j.msg.join('\n'));drawDrivers(j.drivers)}catch(e){if(e)showErr(e.message||e)}}
