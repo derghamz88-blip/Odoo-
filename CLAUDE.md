@@ -31,6 +31,7 @@ After a merge, a GitHub Action (`.github/workflows/log-merged-pr.yml`) adds one 
 
 ## Recent changes
 - 2026-12-21: Inventory tab: date defaults to today, "Send to" Physical Inventory or Full Physical Inventory run, list of products not in the count that are set to 0 (untick to keep).
+- 2026-12-21: "Make a day's quotations again" (`/api/rebuild`, alerts chat `remake 22/12`): after an Odoo cleanup the lost quotations of one day (and the Fresh ones of the day before) are made from the saved messages as drafts; those still in Odoo are left, other days are closed, truck loads are not remade.
 - 2026-12-21: Drivers: "New driver" uses the spare one, trucks are shown from Odoo (read only), login/password form removed.
 - 2026-12-21: Drivers: add form with an optional login password (encrypted in the page, never kept), "Make login" for a driver without one; a new name shows at once.
 - 2026-12-20: Added the auto-log Action (`log-merged-pr.yml`): after each merged PR it adds a line to this list.
