@@ -5,7 +5,7 @@
 Single `index.html`, GitHub Pages: derghamz88-blip.github.io/Odoo-/ (`#inventory` opens the Inventory tab). Live on merge. It is the phone twin of `wa_app/web/index.html` in iat-laptop: same JS, keep both in step (change one -> change the other in iat-laptop).
 
 ## How it works
-It does NOT talk to Odoo directly: commands go through a cloud relay to the laptop app (`wa_cloud.py` forwards only paths in its `ALLOWED` list; a new `/api/...` path must be added in iat-laptop too). Features: quotations list/edit, Match, New customer, drivers, Truck Sales, date tool, Inventory upload. No keys or passwords in the page except the public web config; never add Odoo credentials. Details and the path list: private repo iat-hub, `docs/apps/wa-app.md`.
+It does NOT talk to Odoo directly: commands go through a cloud relay to the laptop app (`wa_cloud.py` forwards only paths in its `ALLOWED` list; a new `/api/...` path must be added in iat-laptop too). Features: quotations list/edit, Match, New customer, drivers, Truck Sales, date tool, Inventory upload. No keys or passwords in the page except the public web config; never add Odoo credentials. A driver password typed in the drivers form is encrypted in the page for the laptop app only; never store, log or send it readable. Details and the path list: private repo iat-hub, `docs/apps/wa-app.md`.
 
 ## Rules (قواعد ثابتة)
 - Before any change read `IAT_APPS_MAP.md` (OneDrive `IAT_backup\`) and open the latest real file; never rely on an old chat or memory. After a change, update its change log (سجل التعديلات) and tell Dergham where the new file goes.
@@ -30,6 +30,7 @@ A GitHub check (`CLAUDE.md check`, `.github/workflows/docs-check.yml`) fails a P
 After a merge, a GitHub Action (`.github/workflows/log-merged-pr.yml`) adds one `(auto-logged)` line (date, PR number, title) to "Recent changes" by itself when the PR did not touch this file; label `no-auto-log` skips it. It never replaces updating this file by hand when behaviour, a rule or a file location changes. Keep the list at most 25 lines (the Action trims older ones).
 
 ## Recent changes
+- 2026-12-21: Drivers: add form with an optional login password (encrypted in the page, never kept), "Make login" for a driver without one; a new name shows at once.
 - 2026-12-20: Added the auto-log Action (`log-merged-pr.yml`): after each merged PR it adds a line to this list.
 - 2026-12-20: Added the CLAUDE.md check (GitHub Action) that fails PRs changing code without CLAUDE.md.
 - 2026-12-20: Cleaned the text (stray escape marks, spacing); added "Keep this file current" and this log.
