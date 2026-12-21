@@ -82,7 +82,7 @@ details[open] summary{margin-bottom:8px}.el input{width:100%}.el td{border:0;pad
 <textarea id="pt" style="margin-top:8px" placeholder="Paste one message (customer on the first line). Several messages: put a line with --- between them."></textarea>
 </div><h2>Date of next-day / tender orders</h2><div class="card"><div class="mut" id="dnow" style="margin-bottom:6px"></div><div class="bar"><span class="mut">Date:</span><input type="date" id="dt"><button onclick="setDate()">Set</button></div>
 <div class="bar" style="margin-top:6px"><label class="mut"><input type="checkbox" id="dmv"> also move next-day/tender orders received since</label><input type="datetime-local" id="dsince"></div></div>
-<h2>🚚 Drivers</h2><div class="card"><div class="mut" style="margin-bottom:6px">One list for everything: Excel Data!O4:O13 (IAT Orders app + drivers message) and the driver contacts in Odoo. A rename changes both (Odoo keeps the same contact, email and login). From WhatsApp too, in the alerts chat: <b>driver HABIB &gt; AHMAD</b>, <b>driver add AHMAD</b>, <b>drivers</b>.</div><div id="drvset"><button class="sm" onclick="loadDrivers()">Show drivers</button></div></div>
+<h2>🚚 Drivers</h2><div class="card"><div class="mut" style="margin-bottom:6px">One list for everything: Excel Data!O4:O13 (IAT Orders app + drivers message) and the driver contacts in Odoo. A rename changes both (Odoo keeps the same contact, email and login). <b>+ Add here</b> with a password also makes his Odoo login (Portal only). From WhatsApp too, in the alerts chat: <b>driver HABIB &gt; AHMAD</b>, <b>driver add AHMAD</b>, <b>drivers</b>.</div><div id="drvset"><button class="sm" onclick="loadDrivers()">Show drivers</button></div></div>
 <h2>🚛 Trucks</h2><div class="card"><div class="mut" style="margin-bottom:6px">Each driver and his truck. A message in the truck-loads group starts with the driver name, then the products: it becomes a Truck Sale (Draft) on that truck.</div><div id="trset"><button class="sm" onclick="loadTrucks()">Show trucks</button></div></div>
 <h2>Settings</h2><div class="card">
 <label class="bar"><input type="checkbox" id="sa" onchange="saveSet({alerts_wa:this.checked})"> <span>WhatsApp alerts from the bot (new name to match, failed quotation, cancelled order with a confirmed quotation)</span></label>
@@ -224,17 +224,42 @@ function draw(){const s=S;if(!s)return;s.rows.forEach(r=>{if(r.status=='deleted'
 }
 async function trLoad(id){if(confirm('Checked? Press Load to Truck in Odoo for this truck now?'))render(await api('/api/truck_load',{id}))}
 async function trCancel(id,on){if(on&&!confirm('Cancel this truck load? A Draft Truck Sale is removed from Odoo.'))return;render(await api('/api/truck_cancel',{id,on}))}
-async function loadDrivers(){try{drawDrivers(await api('/api/drivers_list'))}catch(e){showErr(e.message||e)}}
-function drawDrivers(v){$('drvset').innerHTML=v.rows.map(r=>'<div class="bar" style="margin-bottom:4px"><span class="tag">O'+r.row+'</span><b style="min-width:110px">'+esc(r.name||'—')+'</b>'+(r.real?(r.odoo?'<span class="mut">✓ Odoo</span>':'<span class="w">⚠ not in Odoo</span>'):'<span class="mut">free</span>')+
-  '<button class="sm" onclick="renDrv(\''+esc(r.real?r.name:'add')+'\')">'+(r.real?'Rename':'+ Add here')+'</button></div>').join('')+(v.extra_odoo.length?'<div class="mut">In Odoo only: '+esc(v.extra_odoo.join(', '))+'</div>':'')}
-async function renDrv(old){const n=prompt(old=='add'?'New driver name:':'New name for '+old+':');if(!n)return;
-  try{const j=await api('/api/driver_rename',{old,new:n});alert(j.msg.join('\n'));drawDrivers(j.drivers)}catch(e){showErr(e.message||e)}}
+async function loadDrivers(){try{drawDrivers(await api('/api/drivers_list'))}catch(e){if(e)showErr(e.message||e)}}
+let DRV=null;
+function drawDrivers(v){DRV=v;$('drvset').innerHTML=v.rows.map(r=>'<div class="bar" style="margin-bottom:4px"><span class="tag">O'+r.row+'</span><b style="min-width:110px">'+esc(r.name||'—')+'</b>'+(r.real?(r.odoo?'<span class="mut">✓ Odoo</span>':'<span class="w">⚠ no login in Odoo</span>'):'<span class="mut">free</span>')+(r.saving?'<span class="mut">saving in Excel…</span>':'')+
+  (r.real&&!r.odoo&&v.pub?'<button class="sm pri" onclick="drvForm('+r.row+',1)">Make login</button>':'')+
+  '<button class="sm" onclick="'+(r.real?'renDrv(\''+esc(r.name)+'\')':'drvForm('+r.row+')')+'">'+(r.real?'Rename':'+ Add here')+'</button></div><div id="df'+r.row+'"></div>').join('')+(v.extra_odoo.length?'<div class="mut">In Odoo only: '+esc(v.extra_odoo.join(', '))+'</div>':'')}
+async function renDrv(old){const n=prompt('New name for '+old+':');if(!n)return;
+  try{const j=await api('/api/driver_rename',{old,new:n});alert(j.msg.join('\n'));drawDrivers(j.drivers)}catch(e){if(e)showErr(e.message||e)}}
+// add a driver / make his login: a Portal user in Odoo. The password is locked here (only the laptop app can open it) and never kept.
+function drvForm(row,only){const r=DRV.rows.find(x=>x.row==row);DRV.rows.forEach(x=>{$('df'+x.row).innerHTML=''});
+  $('df'+row).innerHTML='<div class="card" style="margin:4px 0 10px">'+(only?'':'<input id="dfn" placeholder="Driver name (English)" autocapitalize="characters" autocomplete="off" oninput="drvMail()" style="width:100%;margin-bottom:6px">')+
+    (DRV.pub?'<div class="mut" id="dfm"></div><input id="dfp" type="password" placeholder="Password for his Odoo login (8 or more)" autocomplete="new-password" style="width:100%;margin:6px 0"><label class="mut"><input type="checkbox" onchange="$(\'dfp\').type=this.checked?\'text\':\'password\'"> show the password</label>':'')+
+    '<div class="bar" style="margin-top:8px"><button class="pri" id="dfb" onclick="drvSave('+row+','+(only?1:0)+')">'+(only?'Make login':'Add driver')+'</button><button onclick="$(\'df'+row+'\').innerHTML=\'\'">Close</button></div></div>';
+  drvMail(only?r.name:'');$(only?'dfp':'dfn').focus()}
+function drvMail(n){if(!$('dfm'))return;n=n!==undefined&&!$('dfn')?n:$('dfn').value;const u=n.toLowerCase().replace(/[^a-z0-9]/g,'');
+  $('dfm').textContent='Login in Odoo: '+(u||'name')+DRV.domain+' (Portal only).'+($('dfn')?' No password = added without a login, as before.':'')}
+async function lockPw(name,p){if(!window.crypto||!crypto.subtle)throw new Error('A password can only be sent from the phone page (https) or on the laptop itself (localhost).');
+  const k=await crypto.subtle.importKey('jwk',DRV.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  const u=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,new TextEncoder().encode(JSON.stringify({n:name,p}))));return btoa(String.fromCharCode(...u))}
+async function drvSave(row,only){const r=DRV.rows.find(x=>x.row==row),name=(only?r.name:$('dfn').value).trim().replace(/\s+/g,' ').toUpperCase(),p=$('dfp')?$('dfp').value:'';showErr('');
+  if(!name){showErr('Write the driver name.');return}
+  if((only||p)&&p.length<8){showErr('The password must have at least 8 characters.');return}
+  if(p&&/[^\x00-\x7f]/.test(name)){showErr('Write the driver name in English letters: the login is made from it.');return}
+  if(p&&new TextEncoder().encode(JSON.stringify({n:name,p})).length>190){showErr('The password is too long.');return}
+  $('dfb').disabled=true;let msg=[],v=null;
+  try{const enc=p?await lockPw(name,p):'';
+    if(!only){const j=await api('/api/driver_rename',{old:'add',new:name});msg=j.msg;v=j.drivers}
+    if(enc){const j=await api('/api/driver_login',{name,enc});msg=msg.concat(j.msg);v=j.drivers}
+  }catch(e){if(e)showErr(e.message||e);if(v)msg.push('⚠ The login was NOT made (see the red line on top). Press "Make login" next to '+name+' to try again.')}
+  if(v)drawDrivers(v);else if($('dfb'))$('dfb').disabled=false;
+  if(msg.length)alert(msg.join('\n'))}
 let TRL=[];
-async function loadTrucks(){try{const j=await api('/api/truck_locs');TRL=j.locs;drawTrucks(j.cfg)}catch(e){showErr(e.message||e)}}
+async function loadTrucks(){try{const j=await api('/api/truck_locs');TRL=j.locs;drawTrucks(j.cfg)}catch(e){if(e)showErr(e.message||e)}}
 function drawTrucks(cfg){window._tc=cfg.map(c=>({name:c.name,loc_id:c.loc_id}));const opt=v=>'<option value="">truck…</option>'+TRL.map(l=>'<option value="'+l.id+'"'+(l.id==v?' selected':'')+'>'+esc(l.name)+'</option>').join('');
   $('trset').innerHTML=_tc.map((c,i)=>'<div class="bar" style="margin-bottom:6px"><input value="'+esc(c.name)+'" oninput="_tc['+i+'].name=this.value" style="width:140px"><select onchange="_tc['+i+'].loc_id=+this.value">'+opt(c.loc_id)+'</select><button class="sm del" onclick="_tc.splice('+i+',1);drawTrucks(_tc)">✗</button></div>').join('')+
   '<div class="bar"><button class="sm" onclick="_tc.push({name:\'\',loc_id:0});drawTrucks(_tc)">+ Driver</button><button class="sm pri" onclick="saveTrucks()">Save</button></div><div class="mut" style="margin-top:4px">The driver name must be as in Odoo contacts (e.g. HABIB, KHALID).</div>'}
-async function saveTrucks(){try{await api('/api/trucks',{rows:_tc});await loadTrucks();alert('Saved.')}catch(e){showErr(e.message||e)}}
+async function saveTrucks(){try{await api('/api/trucks',{rows:_tc});await loadTrucks();alert('Saved.')}catch(e){if(e)showErr(e.message||e)}}
 async function remake(key){if(confirm('Make this quotation again in Odoo?'))render(await api('/api/remake',{key}))}
 let TOT=false;function togTot(){TOT=!TOT;draw()}
 function drawTot(rows){if(!TOT){$('tot').innerHTML='';return}const t={};rows.forEach(r=>r.lines.forEach(l=>{const k=l.name+'|'+l.uom;t[k]=(t[k]||0)+(+l.qty||0)}));
