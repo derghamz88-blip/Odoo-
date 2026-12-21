@@ -30,6 +30,7 @@ A GitHub check (`CLAUDE.md check`, `.github/workflows/docs-check.yml`) fails a P
 After a merge, a GitHub Action (`.github/workflows/log-merged-pr.yml`) adds one `(auto-logged)` line (date, PR number, title) to "Recent changes" by itself when the PR did not touch this file; label `no-auto-log` skips it. It never replaces updating this file by hand when behaviour, a rule or a file location changes. Keep the list at most 25 lines (the Action trims older ones).
 
 ## Recent changes
+- 2026-12-21: Inventory tab: date defaults to today, "Send to" Physical Inventory or Full Physical Inventory run, list of products not in the count that are set to 0 (untick to keep).
 - 2026-12-21: Drivers: "New driver" uses the spare one, trucks are shown from Odoo (read only), login/password form removed.
 - 2026-12-21: Drivers: add form with an optional login password (encrypted in the page, never kept), "Make login" for a driver without one; a new name shows at once.
 - 2026-12-20: Added the auto-log Action (`log-merged-pr.yml`): after each merged PR it adds a line to this list.

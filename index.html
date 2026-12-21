@@ -107,7 +107,8 @@ details[open] summary{margin-bottom:8px}.el input{width:100%}.el td{border:0;pad
 <div class="card" id="invsrc"><span class="mut">📥 From the inventory app: loading…</span></div>
 <div class="mut" style="margin:6px 2px">or choose the Excel file:</div>
 <div class="card"><div class="bar"><input type="file" id="invf" accept=".xlsx,.xlsm"><select id="invl"></select></div>
-<div class="bar" style="margin-top:8px"><span class="mut">Inventory date:</span><input type="date" id="invd"><button class="pri" onclick="invPreview(true)">Preview</button></div></div>
+<div class="bar" style="margin-top:8px"><span class="mut">Inventory date:</span><input type="date" id="invd"><button class="pri" onclick="invPreview(true)">Preview</button></div>
+<div class="bar" style="margin-top:8px"><span class="mut">Send to:</span><select id="invt" onchange="invTarget()"><option value="quant">Physical Inventory (apply now)</option><option value="full">Full Physical Inventory (fill the open run)</option></select><select id="invrun" style="display:none"></select></div></div>
 <div id="invr"></div>
 <h2>Sent before</h2><div id="invh" class="card log"></div>
 </section>
@@ -347,14 +348,24 @@ async function invPreview(fresh){
     j=await api('/api/inventory/preview',f?await f.arrayBuffer():src.buf.slice(0),{h:{'X-Filename':encodeURIComponent(f?f.name:src.name),'X-Location':$('invl').value}})}
   else j=await api('/api/inventory/preview','',{h:{'X-Token':INV.token,'X-Location':$('invl').value}});
   INV=j;showErr('');if(j.date&&(fresh||!$('invd').value))$('invd').value=String(j.date).slice(0,10);
+  if(!$('invd').value){const d=new Date(Date.now()+4*3600e3);$('invd').value=d.toISOString().slice(0,10)} // today, Dubai time
+  $('invrun').innerHTML=(j.runs||[]).map(r=>'<option value="'+r.id+'">'+esc(r.name)+' ('+esc(r.state)+')</option>').join('')||'<option value="">no open run</option>';invTarget();
   const un=j.rows.filter(r=>!r.odoo).length;
   $('invr').innerHTML='<h2>Preview — '+j.rows.length+' products'+(un?', '+un+' not matched':'')+'</h2><div class="card"><table><tr><th>Counted product</th><th>Odoo product</th><th class="q">Counted</th><th class="q">In Odoo</th><th class="q">Change</th></tr>'+
     j.rows.map((r,i)=>'<tr><td>'+esc(r.name)+'</td><td>'+(r.odoo?esc(r.odoo.name)+(r.unit_warning?' <span class="w">unit '+esc(r.unit)+' ≠ '+esc(r.odoo_uom)+'</span>':''):'<button class="sm pri" onclick="openM({kind:\'inventory\',raw:INV.rows['+i+'].name})">Match</button>')+'</td>'+
     '<td class="q">'+r.qty+'</td><td class="q">'+(r.odoo?r.now:'')+'</td><td class="q '+(r.odoo&&r.diff<0?'b':'g')+'">'+(r.odoo?(r.diff>0?'+':'')+r.diff:'')+'</td></tr>').join('')+'</table>'+
+    invZeroHtml(j)+
     '<div class="bar" style="margin-top:10px">'+(un?'<span class="w">Products not matched are skipped.</span>':'')+'<button class="pri" style="margin-left:auto" onclick="invApply()">Apply to Odoo</button></div></div>'}
+function invTarget(){$('invrun').style.display=$('invt').value=='full'?'':'none'}
+// Products in Odoo at this location that are NOT in the count: set to 0. Unticked = kept (remembered for next time).
+function invZeroHtml(j){const z=j.zero||[];if(!z.length)return '';
+  return '<h2 style="margin-top:12px">Not in the count → set to 0 ('+z.length+')</h2><div class="mut">Untick what must keep its quantity; the list is remembered.</div><table>'+
+    z.map(r=>'<tr><td><input type="checkbox" class="invz" value="'+r.id+'"'+(r.skip?'':' checked')+'></td><td>'+esc(r.name)+(r.reserved?' <span class="w">reserved '+r.reserved+'</span>':'')+'</td><td class="q">'+r.now+' → 0</td></tr>').join('')+'</table>'}
 async function invApply(){if(!$('invd').value){showErr('Pick the inventory date.');return}
-  if(!confirm('Write these counted quantities to Odoo stock for '+$('invd').value+'?'))return;
-  const j=await api('/api/inventory/apply',{token:INV.token,date:$('invd').value,location:$('invl').value});
+  const full=$('invt').value=='full',zero=[...document.querySelectorAll('.invz:checked')].map(x=>+x.value);
+  if(full&&!$('invrun').value){showErr('No open Full Physical Inventory run in Odoo.');return}
+  if(!confirm((full?'Fill the Full Physical Inventory run':'Write these counted quantities to Odoo stock')+' for '+$('invd').value+'? '+zero.length+' products not in the count will be set to 0.'))return;
+  const j=await api('/api/inventory/apply',{token:INV.token,date:$('invd').value,location:$('invl').value,target:$('invt').value,run:$('invrun').value,zero:zero});
   const bad=j.result.filter(r=>!r.ok).length;
   $('invr').innerHTML='<h2>Done — '+j.result.length+' products'+(bad?', '+bad+' to check':'')+'</h2><div class="card">'+(j.note?'<div class="w">'+esc(j.note)+'</div>':'')+'<table><tr><th>Product</th><th class="q">Counted</th><th class="q">Odoo now</th><th></th></tr>'+
     j.result.map(r=>'<tr><td>'+esc(r.odoo)+'</td><td class="q">'+r.counted+'</td><td class="q">'+r.now+'</td><td class="'+(r.ok?'g':'b')+'">'+(r.ok?'✓':'check')+'</td></tr>').join('')+'</table></div>';
