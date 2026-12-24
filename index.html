@@ -152,7 +152,7 @@ function render(s){S=s;showErr(s.odoo_error?('Odoo: '+s.odoo_error):'');
   const n0=pend.length;
   (s.drv_miss||[]).forEach(m=>{const k=m.kind+'|'+m.raw;if(!seen[k]){seen[k]=1;pend.push({...m,drv:1,where:'drivers message '+m.date+' · '+m.driver})}});
   const card=(m,i)=>'<div class="card"><div class="top"><span class="tag">'+(m.drv?'🚚 driver list':m.kind)+'</span><b>'+esc(m.raw)+'</b><span class="mut">'+esc(m.where)+'</span></div><div class="bar" style="margin-top:6px">'+
-    (m.suggest?'<button class="pri sm" onclick="saveMap('+i+')">It is “'+esc(m.suggest.name)+'”</button>':'')+'<button class="sm" onclick="openM(_pend['+i+'])">Match in Odoo</button>'+(canNew(m)?'<button class="sm" onclick="newCust(_pend['+i+'])">➕ New customer</button>':'')+(!m.drv&&m.ids&&m.ids.length?'<button class="sm" onclick="openOnce('+i+')">'+(m.ids.length>1?'Only these '+m.ids.length+' orders…':'Only this order…')+'</button>':'')+'<button class="sm del" onclick="notName('+i+')">✗ Not a '+m.kind+'</button></div></div>';
+    (m.suggest?'<button class="pri sm" onclick="saveMap('+i+')">It is “'+esc(m.suggest.name)+'”</button>':'')+'<button class="sm" onclick="openM(_pend['+i+'])">Match in Odoo</button>'+(canNew(m)?'<button class="sm" onclick="newCust(_pend['+i+'])">➕ New customer</button>':'')+(!m.drv&&m.ids&&m.ids.length?'<button class="sm" onclick="openOnce('+i+')">'+(m.ids.length>1?'Only these '+m.ids.length+' orders…':'Only this order…')+'</button>':'')+(!m.drv&&m.ids&&m.ids.length?'<button class="sm del" onclick="cancelOnce('+i+')">Cancel '+(m.ids.length>1?'these '+m.ids.length+' orders':'this order')+' (this time only)</button>':'')+'<button class="sm del" onclick="notName('+i+')">✗ Not a '+m.kind+'</button></div></div>';
   $('pc').textContent=n0?'('+n0+')':'';
   $('pend').innerHTML=pend.slice(0,n0).map(card).join('')||'<div class="mut">None.</div>';
   const nd=pend.length-n0;$('dpc').textContent=nd?'('+nd+')':'';
@@ -263,6 +263,7 @@ async function setDate(){if(!$('dt').value)return;const b={date:$('dt').value};
   if($('dmv').checked){if(!$('dsince').value){alert('Choose the time the date message should have come (e.g. today 12:45).');return}
     if(!confirm('Move every next-day and tender order received since '+$('dsince').value.replace('T',' ')+' to '+b.date+'?\nTheir quotations in Odoo are moved to the new date too (drafts only).'))return;b.since=$('dsince').value}
   render(await api('/api/date',b));$('dmv').checked=false}
+async function cancelOnce(i){const m=_pend[i];if(!m||!m.ids||!m.ids.length)return;if(!confirm('Cancel '+(m.ids.length>1?'these '+m.ids.length+' orders':'this order')+' ('+m.where+')?\n\nOnly this time: nothing is remembered for next time, and IAT Orders is not touched. You can bring it back with Restore in the Other orders list.'))return;let r;for(const id of m.ids)r=await api('/api/cancel',{id,on:true});if(r)render(r)}
 async function cancel(id,on){if(!on||confirm('Cancel this order? Its lines leave the quotation; a quotation left empty is cancelled in Odoo.'))render(await api('/api/cancel',{id,on}))}
 async function setDrv(key,val){if(val)render(await api('/api/driver',{key,val}))}
 async function notName(i){const m=window._pend[i];

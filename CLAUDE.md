@@ -30,6 +30,7 @@ A GitHub check (`CLAUDE.md check`, `.github/workflows/docs-check.yml`) fails a P
 After a merge, a GitHub Action (`.github/workflows/log-merged-pr.yml`) adds one `(auto-logged)` line (date, PR number, title) to "Recent changes" by itself when the PR did not touch this file; label `no-auto-log` skips it. It never replaces updating this file by hand when behaviour, a rule or a file location changes. Keep the list at most 25 lines (the Action trims older ones).
 
 ## Recent changes
+- 2026-12-24: "Names to match" cards: "Cancel this order (this time only)" (same /api/cancel as Other orders: quotation only, IAT Orders untouched, nothing remembered; Restore there). Twin of iat-laptop PR 41.
 - 2026-12-21: Inventory tab: date defaults to today, "Send to" Physical Inventory or Full Physical Inventory run, list of products not in the count that are set to 0 (untick to keep).
 - 2026-12-21: "Make a day's quotations again" (`/api/rebuild`, alerts chat `remake 22/12`): after an Odoo cleanup the lost quotations of one day (and the Fresh ones of the day before) are made from the saved messages as drafts; those still in Odoo are left, other days are closed, truck loads are not remade.
 - 2026-12-21: Drivers: "New driver" uses the spare one, trucks are shown from Odoo (read only), login/password form removed.
